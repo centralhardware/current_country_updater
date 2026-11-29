@@ -4,29 +4,25 @@ import kotliquery.sessionOf
 /** Write side of the overrides; the web server reads them via [LocalityOverrides]. */
 object LocalityOverrideManager {
 
-    fun addOverride(from: String, to: String) {
-        sessionOf(PostgresService.dataSource).use { session ->
+    private fun write(from: String, to: String, deleted: Boolean) {
+        sessionOf(ClickHouse.dataSource).use { session ->
             session.update(
                 queryOf(
-                    """
-                    INSERT INTO locality_overrides (from_locality, to_locality)
-                    VALUES (?, ?)
-                    ON CONFLICT (from_locality) DO UPDATE SET to_locality = EXCLUDED.to_locality
-                    """.trimIndent(),
-                    normalize(from),
-                    to
+                    "INSERT INTO country_days_tracker_bot.locality_overrides (from_locality, to_locality, is_deleted) " +
+                        "SELECT toString(?), toString(?), toUInt8(?)",
+                    from, to, if (deleted) 1 else 0
                 )
             )
         }
     }
 
+    fun addOverride(from: String, to: String) = write(normalize(from), to, deleted = false)
+
     fun removeOverride(from: String): Boolean {
-        val removed = sessionOf(PostgresService.dataSource).use { session ->
-            session.update(
-                queryOf("DELETE FROM locality_overrides WHERE from_locality = ?", normalize(from))
-            ) > 0
-        }
-        return removed
+        val key = normalize(from)
+        if (getOverrides().none { it.first == key }) return false
+        write(key, "", deleted = true)
+        return true
     }
 
     fun getOverrides(): List<Pair<String, String>> = LocalityOverrides.all()

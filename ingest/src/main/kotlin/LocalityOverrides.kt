@@ -19,9 +19,9 @@ object LocalityOverrides {
     private var cache: Pair<Map<String, String>, Instant>? = null
 
     fun all(): List<Pair<String, String>> =
-        sessionOf(PostgresService.dataSource).use { session ->
+        sessionOf(ClickHouse.dataSource).use { session ->
             session.run(
-                queryOf("SELECT from_locality, to_locality FROM locality_overrides ORDER BY from_locality")
+                queryOf("SELECT from_locality, to_locality FROM country_days_tracker_bot.locality_overrides FINAL ORDER BY from_locality")
                     .map { Pair(it.string("from_locality"), it.string("to_locality")) }
                     .asList
             )
@@ -34,7 +34,7 @@ object LocalityOverrides {
      */
     fun resolve(locality: String): String = overrides()[normalize(locality)] ?: locality
 
-    /** Postgres being down must not fail a ping: keep the last loaded set. */
+    /** The table being unreadable must not fail a ping: keep the last loaded set. */
     private fun overrides(): Map<String, String> {
         val cached = cache
         if (cached != null && cached.second.plus(TTL).isAfter(Instant.now())) return cached.first
