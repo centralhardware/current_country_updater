@@ -147,87 +147,48 @@ object DatabaseService {
         )
     }
 
+    /**
+     * The current stay: the last unbroken run of pings in one country, in ts
+     * order, and how many local calendar days it covers.
+     *
+     * It works on pings, not days, so a same-day exit and return breaks it:
+     * KUL -> HKT -> KUL on one date leaves three runs (Malaysia, Thailand,
+     * Malaysia), and the stay restarts at the landing back -- a day-level
+     * query sees Malaysia on every date and never notices. Pings with no
+     * country (in flight, ungeocoded) are skipped, so a flight neither breaks
+     * nor joins a run by itself. Days with no pings at all don't break a run
+     * either, unless the gap is over 30 days.
+     */
     fun getCurrentCountryLength(): Pair<String, Int> {
         return sessionOf(dataSource).run(
             queryOf(
                 // language=SQL
                 """
                     WITH
-                        data AS (
+                        pings AS (
                             SELECT
-                                toDate(date_time) AS day,
+                                ts,
+                                date_time,
                                 country,
-                                max(ts) AS last_ts
+                                lagInFrame(country) OVER w AS prev_country,
+                                lagInFrame(ts) OVER w AS prev_ts
                             FROM country_days_tracker_bot.country_days_tracker
                             WHERE country != ''
-                            GROUP BY day, country
+                            WINDOW w AS (ORDER BY ts ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)
                         ),
-                        all_days AS (
+                        runs AS (
                             SELECT
-                                day,
-                                lagInFrame(day) OVER (
-                                    ORDER BY day ROWS BETWEEN 1 PRECEDING AND CURRENT ROW
-                                ) AS prev_any
-                            FROM (SELECT DISTINCT day FROM data)
-                        ),
-                        marked AS (
-                            SELECT
-                                d.country AS country,
-                                d.day AS day,
-                                d.last_ts AS last_ts,
-                                lagInFrame(d.day) OVER (
-                                    PARTITION BY d.country ORDER BY d.day
-                                    ROWS BETWEEN 1 PRECEDING AND CURRENT ROW
-                                ) AS prev_same,
-                                a.prev_any AS prev_any
-                            FROM data AS d
-                            INNER JOIN all_days AS a ON d.day = a.day
-                        ),
-                        with_sessions AS (
-                            SELECT
+                                date_time,
                                 country,
-                                day,
-                                last_ts,
-                                -- Deliberately looser than getCountrySessions, which breaks a
-                                -- calendar event on any day without a log: here a new session
-                                -- starts only on a real departure (another country logged in
-                                -- the gap, or a > 30-day gap with nothing logged), so the
-                                -- "current" stay isn't cut short by a few missing days.
-                                sum(
-                                    if(
-                                        prev_same = toDate(0)
-                                        OR prev_any > prev_same
-                                        OR dateDiff('day', prev_same, day) > 30,
-                                        1, 0
-                                    )
-                                ) OVER (
-                                    PARTITION BY country ORDER BY day
-                                    ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-                                ) AS session_id
-                            FROM marked
-                        ),
-                        sessions_grouped AS (
-                            SELECT
-                                country,
-                                MIN(day) AS start_day,
-                                MAX(day) AS end_day,
-                                COUNT() AS days_in_country,
-                                MAX(last_ts) AS last_ts
-                            FROM with_sessions
-                            GROUP BY country, session_id
+                                sum(if(prev_country != country OR dateDiff('day', prev_ts, ts) > 30, 1, 0)) OVER (
+                                    ORDER BY ts ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+                                ) AS run
+                            FROM pings
                         )
-                    SELECT
-                        country,
-                        days_in_country
-                    FROM (
-                        SELECT
-                            *,
-                            -- On a border-crossing day both sessions end on the
-                            -- same day; the one pinged last is the current one.
-                            row_number() OVER (ORDER BY end_day DESC, last_ts DESC) AS rn
-                        FROM sessions_grouped
-                    )
-                    WHERE rn = 1
+                    SELECT country, toInt32(uniqExact(toDate(date_time))) AS days_in_country
+                    FROM runs
+                    WHERE run = (SELECT max(run) FROM runs)
+                    GROUP BY country
                 """.trimIndent()
             ).map { row ->
                 Pair(row.string("country"), row.int("days_in_country"))
