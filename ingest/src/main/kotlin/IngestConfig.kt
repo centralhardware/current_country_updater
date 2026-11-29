@@ -5,8 +5,6 @@ object IngestConfig {
     val CLICKHOUSE_USER: String? = System.getenv("CLICKHOUSE_USER")
     val CLICKHOUSE_PASSWORD: String? = System.getenv("CLICKHOUSE_PASSWORD")
 
-    val DATABASE_URL: String = System.getenv("DATABASE_URL")
-
     // HTTP Basic credentials for POST /pub (OwnTracks HTTP mode). Unset
     // password leaves the endpoint open.
     val LOCATION_USER: String? = System.getenv("LOCATION_USER")

@@ -49,8 +49,8 @@ ORDER BY date_time;
 
 Two Gradle modules, two processes, two containers:
 
-- `ingest` -- the web server (`ghcr.io/<repo>-web`, main class `WebMainKt`, port 80): OwnTracks `POST /pub`, the JSON Schema contract, OpenCage reverse geocoding, the calendar feed, `/health`, and the ClickHouse/Postgres storage with its migrations. It reads locality overrides from Postgres (cached for a minute). It has no Telegram dependency. Needs `CLICKHOUSE_*`, `DATABASE_URL`, `LOCATION_USER`/`LOCATION_PASSWORD`, `OPENCAGE_KEY`, `CALENDAR_SECRET`.
-- `bot` -- the Telegram bot (`ghcr.io/<repo>`): channel title, commands, `/map`. It uses `ingest` only as a library for storage. The `/map` live location polls ClickHouse for new pings every 15 s. Needs `CLICKHOUSE_*`, `DATABASE_URL`, the Telegram token and the `CHANEL_*`/`MAP_*` variables.
+- `ingest` -- the web server (`ghcr.io/<repo>-web`, main class `WebMainKt`, port 80): OwnTracks `POST /pub`, the JSON Schema contract, OpenCage reverse geocoding, the calendar feed, `/health`, and the ClickHouse storage with its migrations. It reads locality overrides from ClickHouse (cached for a minute). It has no Telegram dependency. Needs `CLICKHOUSE_*`, `LOCATION_USER`/`LOCATION_PASSWORD`, `OPENCAGE_KEY`, `CALENDAR_SECRET`.
+- `bot` -- the Telegram bot (`ghcr.io/<repo>`): channel title, commands, `/map`. It uses `ingest` only as a library for storage. The `/map` live location polls ClickHouse for new pings every 15 s. Needs `CLICKHOUSE_*`, the Telegram token and the `CHANEL_*`/`MAP_*` variables.
 
 Build the images with `./gradlew :bot:jibDockerBuild` and `./gradlew :ingest:jibDockerBuild`. CI pushes both and triggers `COOLIFY_DEPLOY_HOOK_URL` (bot) and `COOLIFY_WEB_DEPLOY_HOOK_URL` (web).
 
