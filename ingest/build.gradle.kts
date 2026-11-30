@@ -5,7 +5,7 @@ plugins {
     id("com.google.cloud.tools.jib")
 }
 
-val ktorVersion = "3.6.1"
+val ktorVersion = "3.6.2"
 val clickhouseVersion = "0.11.2"
 
 dependencies {
