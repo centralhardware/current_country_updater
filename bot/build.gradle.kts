@@ -4,7 +4,7 @@ plugins {
     id("com.google.cloud.tools.jib")
 }
 
-val ktorVersion = "3.6.1"
+val ktorVersion = "3.6.2"
 
 dependencies {
     implementation(project(":ingest"))
