@@ -26,7 +26,7 @@ dependencies {
     implementation("io.ktor:ktor-server-netty:$ktorVersion")
     implementation("io.ktor:ktor-server-content-negotiation:$ktorVersion")
     implementation("io.ktor:ktor-serialization-kotlinx-json:$ktorVersion")
-    implementation("org.mnode.ical4j:ical4j:4.4.0")
+    implementation("org.mnode.ical4j:ical4j:4.5.0")
     api("com.neovisionaries:nv-i18n:1.29")
     api("net.fellbaum:jemoji:2.1.0")
 }
