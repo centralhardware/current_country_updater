@@ -9,7 +9,7 @@ val ktorVersion = "3.6.2"
 val clickhouseVersion = "0.11.3"
 
 dependencies {
-    api("dev.inmo:kslog:2.1.0")
+    api("dev.inmo:kslog:2.2.0")
 
     api("com.clickhouse:clickhouse-jdbc:$clickhouseVersion")
     implementation("com.clickhouse:clickhouse-http-client:$clickhouseVersion")
