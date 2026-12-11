@@ -10,7 +10,7 @@ dependencies {
     implementation(project(":ingest"))
     implementation("com.github.centralhardware:ktgbotapi-commons:6018de0c")
 
-    implementation("dev.inmo:krontab:3.1.0")
+    implementation("dev.inmo:krontab:3.2.0")
 
     implementation("io.ktor:ktor-client-cio:$ktorVersion")
     implementation("io.ktor:ktor-client-content-negotiation:$ktorVersion")
